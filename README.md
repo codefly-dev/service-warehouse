@@ -66,16 +66,31 @@ schema, or a ClickHouse database — and a **table** is the leaf.
 |------|--------|-------|
 | `mem` | **working** | in-memory catalog + DDL, no query engine — the zero-dep default for tests |
 | `duckdb` | skeleton | intended embedded local engine (the "MinIO of warehouses") |
-| `bigquery` | planned | |
+| `bigquery` | implemented | GoogleSQL jobs, Arrow query results, Arrow inserts, and dataset/table catalog and DDL |
 | `snowflake` | planned | |
 | `redshift` | planned | |
 | `clickhouse` | planned | |
 
-Today `mem` is the only fully-wired backend: it serves the whole catalog/DDL
-plane and returns `Unimplemented` for query and data-movement, so a client
-introspects `Capabilities` and never discovers the gap by a wrong answer. The
-next milestone is `duckdb` (SQL execution + Arrow encoding), which makes the
-"develop on DuckDB, ship on BigQuery" story real.
+Clients call the warehouse gRPC API using its generated stubs. With
+`SWH_BACKEND=bigquery`, set `SWH_DATABASE` to the project and configure the
+dataset and location for the workload. The gateway uses Application Default
+Credentials or the configured credentials file. Queries stream Arrow through
+the BigQuery Storage Read API. Inserts use the Storage Write API default stream,
+which provides at-least-once delivery. A client retry after an ambiguous
+acknowledgement can duplicate rows. Scope credentials to the reader or writer's
+operations. Inspect `Capabilities` for supported operations.
+
+### Validate the BigQuery gateway
+
+With Application Default Credentials for a disposable dataset, set
+`SWH_TEST_BIGQUERY_PROJECT`, `SWH_TEST_BIGQUERY_DATASET`, and
+`SWH_TEST_BIGQUERY_LOCATION` to the target project, dataset, and region. Run
+`go test -v -count=1 -run '^TestLiveBigQueryRoundTrip$' ./internal/backend/bigquery`.
+The test creates a uniquely named table through the gateway, appends a synthetic
+event through the Storage Write API, queries it through the gateway, checks the
+returned Arrow value, and removes the table. A skipped test provides no live
+evidence. Application-level audit authorization and retry behavior require a
+separate host integration test.
 
 ## Configuration (env)
 
