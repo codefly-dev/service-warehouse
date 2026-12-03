@@ -318,7 +318,7 @@ seed is `0.0.1`; `codefly publish` increments it, so the **first release is
    generated-service `codefly ci run`. Done for v0.0.2 (run 38167325616); since
    then `agent-ci.yml` runs on every pull request.
 7. Confirm the repository's `GH_PAT` release secret is configured, and retain
-   source packager `codefly.dev/go:0.0.69` and the Go 1.27.3 toolchain `go.mod` selects.
+   source packager `codefly.dev/go:0.0.69` and the Go 1.27.4 toolchain `go.mod` selects.
 8. From clean, synced `main` with Docker available, run `codefly publish`.
    Verify that the tag matches `agent.codefly.yaml`, the locked image's version
    labels match `0.0.2`, image tags resolve to the locked digest, and the workflow
@@ -362,7 +362,7 @@ go test -race ./...      # unit tests (mem backend + bufconn server) and the age
 The release-gate regression tests use `git` and `jq` (also present in CI).
 
 The source packager is pinned to `codefly.dev/go:0.0.69`, whose image recipes use
-immutable digests. `go.mod` sets the Go floor (`go 1.27.3`); CI reads it through
+immutable digests. `go.mod` sets the Go floor (`go 1.27.4`); CI reads it through
 `go-version-file: go.mod`, and the gateway Dockerfile pins the matching Go image
 index and keeps that image's `GOTOOLCHAIN=local`, so the directive is the one
 source and nothing selects an older toolchain. For local conformance, run
