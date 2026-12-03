@@ -83,10 +83,10 @@ func TestBoundBackendAcceptsDSNAlone(t *testing.T) {
 // backend that does not exist.
 func TestUnknownBackendIsRejectedBeforeItsDatabase(t *testing.T) {
 	clearEnv(t)
-	t.Setenv("SWH_BACKEND", "bigquery")
+	t.Setenv("SWH_BACKEND", "unregistered")
 
 	_, err := FromEnv()
-	require.ErrorContains(t, err, `unknown backend kind "bigquery"`)
+	require.ErrorContains(t, err, `unknown backend kind "unregistered"`)
 	require.ErrorContains(t, err, "mem")
 	require.NotContains(t, err.Error(), "SWH_DATABASE")
 }
@@ -223,9 +223,9 @@ func TestFromEnvRejectsAMalformedAnonymousOptOut(t *testing.T) {
 func TestFromEnvReportsTheBackendBeforeTheToken(t *testing.T) {
 	clearEnv(t)
 	t.Setenv("SWH_AUTH_TOKEN", "")
-	t.Setenv("SWH_BACKEND", "bigquery")
+	t.Setenv("SWH_BACKEND", "unregistered")
 
 	_, err := FromEnv()
-	require.ErrorContains(t, err, `unknown backend kind "bigquery"`)
+	require.ErrorContains(t, err, `unknown backend kind "unregistered"`)
 	require.NotContains(t, err.Error(), "SWH_AUTH_TOKEN")
 }

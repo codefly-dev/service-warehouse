@@ -66,16 +66,31 @@ schema, or a ClickHouse database — and a **table** is the leaf.
 |------|--------|-------|
 | `mem` | **working** | in-memory catalog + DDL, no query engine — the zero-dep default for tests |
 | `duckdb` | skeleton | intended embedded local engine (the "MinIO of warehouses") |
-| `bigquery` | planned | |
+| `bigquery` | implemented | GoogleSQL jobs, Arrow query results, Arrow inserts, and dataset/table catalog and DDL |
 | `snowflake` | planned | |
 | `redshift` | planned | |
 | `clickhouse` | planned | |
 
-Today `mem` is the only fully-wired backend: it serves the whole catalog/DDL
-plane and returns `Unimplemented` for query and data-movement, so a client
-introspects `Capabilities` and never discovers the gap by a wrong answer. The
-next milestone is `duckdb` (SQL execution + Arrow encoding), which makes the
-"develop on DuckDB, ship on BigQuery" story real.
+Clients call the warehouse gRPC API using its generated stubs. With
+`SWH_BACKEND=bigquery`, set `SWH_DATABASE` to the project and configure the
+dataset and location for the workload. The gateway uses Application Default
+Credentials or the configured credentials file. Queries stream Arrow through
+the BigQuery Storage Read API. Inserts use the Storage Write API default stream,
+which provides at-least-once delivery. A client retry after an ambiguous
+acknowledgement can duplicate rows. Scope credentials to the reader or writer's
+operations. Inspect `Capabilities` for supported operations.
+
+### Validate the BigQuery gateway
+
+With Application Default Credentials for a disposable dataset, set
+`SWH_TEST_BIGQUERY_PROJECT`, `SWH_TEST_BIGQUERY_DATASET`, and
+`SWH_TEST_BIGQUERY_LOCATION` to the target project, dataset, and region. Run
+`go test -v -count=1 -run '^TestLiveBigQueryRoundTrip$' ./internal/backend/bigquery`.
+The test creates a uniquely named table through the gateway, appends a synthetic
+event through the Storage Write API, queries it through the gateway, checks the
+returned Arrow value, and removes the table. A skipped test provides no live
+evidence. Application-level audit authorization and retry behavior require a
+separate host integration test.
 
 ## Configuration (env)
 
@@ -303,7 +318,7 @@ seed is `0.0.1`; `codefly publish` increments it, so the **first release is
    generated-service `codefly ci run`. Done for v0.0.2 (run 38167325616); since
    then `agent-ci.yml` runs on every pull request.
 7. Confirm the repository's `GH_PAT` release secret is configured, and retain
-   source packager `codefly.dev/go:0.0.69` and the Go 1.27.3 toolchain `go.mod` selects.
+   source packager `codefly.dev/go:0.0.69` and the Go 1.27.4 toolchain `go.mod` selects.
 8. From clean, synced `main` with Docker available, run `codefly publish`.
    Verify that the tag matches `agent.codefly.yaml`, the locked image's version
    labels match `0.0.2`, image tags resolve to the locked digest, and the workflow
@@ -347,7 +362,7 @@ go test -race ./...      # unit tests (mem backend + bufconn server) and the age
 The release-gate regression tests use `git` and `jq` (also present in CI).
 
 The source packager is pinned to `codefly.dev/go:0.0.69`, whose image recipes use
-immutable digests. `go.mod` sets the Go floor (`go 1.27.3`); CI reads it through
+immutable digests. `go.mod` sets the Go floor (`go 1.27.4`); CI reads it through
 `go-version-file: go.mod`, and the gateway Dockerfile pins the matching Go image
 index and keeps that image's `GOTOOLCHAIN=local`, so the directive is the one
 source and nothing selects an older toolchain. For local conformance, run

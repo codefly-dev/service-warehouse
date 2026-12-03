@@ -9,7 +9,7 @@
 # driver lands and then stop. Both stages name Debian 13 explicitly: the binary
 # links against the build stage's glibc and needs one at least as new in the
 # image it runs in, which "golang:1.27" moving to the next Debian would break.
-FROM golang:1.27.3-trixie@sha256:c124b9ad3452f46061b5054607d26ea51730dae5372c5e469920063ba2bc6dcc AS build
+FROM golang:1.27.4-trixie@sha256:0265811751813d84b20ece57dc7af6c2f9832595c5e8dc3d138f05aca9f9bf28 AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
