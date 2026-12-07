@@ -186,6 +186,11 @@ secret_references:
     key: token
 ```
 
+Restricted Codefly deployments can supply the gateway’s own secret configuration
+field `warehouse.SWH_AUTH_TOKEN`. The agent maps that scoped reference to the
+gateway process variable and preserves its Kubernetes Secret name and key.
+Supply one of the scoped or raw references per gateway.
+
 Provision a random 64-character hex token once per environment and bind **the
 same secret key** to each consumer's `warehouse.token` secret configuration.
 For a consumer that uses Codefly's configuration carriers, its secret-reference

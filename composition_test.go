@@ -659,3 +659,40 @@ func TestDeployRejectsAnonymousKeyFromEveryConfigurationSource(t *testing.T) {
 		}
 	}
 }
+
+func TestDeployResolvesOwnPromotedWarehouseToken(t *testing.T) {
+	const own = "CODEFLY__SERVICE_SECRET_CONFIGURATION__MODULE__WAREHOUSE__WAREHOUSE__SWH_AUTH_TOKEN"
+	const foreign = "CODEFLY__SERVICE_SECRET_CONFIGURATION__MODULE__OTHER__WAREHOUSE__SWH_AUTH_TOKEN"
+	for _, tc := range []struct {
+		name    string
+		keys    []string
+		success bool
+	}{
+		{"own promoted token", []string{own}, true},
+		{"different producer only", []string{foreign}, false},
+		{"two credential sources", []string{own, "SWH_AUTH_TOKEN"}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := context.Background()
+			builder := newDeployBuilder(t, ctx)
+			dest := t.TempDir()
+			req := deployRequest(dest, nil, restricted)
+			refs := req.GetDeployment().GetKubernetes().GetSecretReferences()
+			delete(refs, "SWH_AUTH_TOKEN")
+			for _, key := range tc.keys {
+				refs[key] = &builderv0.KubernetesSecretKeyReference{Name: "gateway-secret", Key: key}
+			}
+			resp, err := builder.Deploy(ctx, req)
+			require.NoError(t, err)
+			if !tc.success {
+				require.Equal(t, builderv0.DeploymentStatus_ERROR, resp.GetState().GetState())
+				return
+			}
+			require.Equal(t, builderv0.DeploymentStatus_SUCCESS, resp.GetState().GetState(), resp.GetState().GetMessage())
+			body := renderedDeployment(t, dest)
+			require.Equal(t, 1, strings.Count(body, "name: SWH_AUTH_TOKEN"))
+			require.Contains(t, body, "name: gateway-secret")
+			require.Contains(t, body, "key: "+own)
+		})
+	}
+}

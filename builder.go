@@ -28,10 +28,11 @@ type Builder struct {
 // beyond the resolved configuration. An empty value renders no variable at all,
 // leaving the choice to the gateway.
 type deploymentTemplateParameters struct {
-	Backend  string
-	Database string
-	Dataset  string
-	Location string
+	AuthTokenCarrier string
+	Backend          string
+	Database         string
+	Dataset          string
+	Location         string
 	// ServicePort is the port the Kubernetes Service publishes: the in-cluster
 	// port core allocated to the gRPC endpoint, the one every consumer is told
 	// to dial. It forwards to ContainerPort.
@@ -196,7 +197,19 @@ func (s *Builder) Deploy(ctx context.Context, req *builderv0.DeploymentRequest) 
 	if s.conf.authToken != "" {
 		return s.Builder.DeployError(fmt.Errorf("SWH_AUTH_TOKEN must be delivered as a Kubernetes secret reference, not a literal configuration value"))
 	}
-	ref := req.GetDeployment().GetKubernetes().GetSecretReferences()["SWH_AUTH_TOKEN"]
+	const tokenKey = "SWH_AUTH_TOKEN"
+	references := req.GetDeployment().GetKubernetes().GetSecretReferences()
+	parameters.AuthTokenCarrier = resources.ConfigurationValueEnvironmentKey(
+		&v0.Configuration{Origin: s.Base.Unique()}, configurationGroup,
+		&v0.ConfigurationValue{Key: tokenKey, Secret: true},
+	)
+	ref, raw := references[tokenKey]
+	if scoped, ok := references[parameters.AuthTokenCarrier]; ok {
+		if raw {
+			return s.Builder.DeployError(fmt.Errorf("deployment contains both scoped and raw SWH_AUTH_TOKEN secret references; supply one"))
+		}
+		ref = scoped
+	}
 	if ref.GetName() == "" || ref.GetKey() == "" {
 		return s.Builder.DeployError(fmt.Errorf("deployment requires an SWH_AUTH_TOKEN Kubernetes secret reference; bind the same secret key to consumers' warehouse.token configuration"))
 	}
