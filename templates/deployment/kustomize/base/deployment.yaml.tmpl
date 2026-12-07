@@ -65,7 +65,7 @@ spec:
             - name: SWH_ALLOW_ANONYMOUS
               value: "false"
 {{- range $key, $ref := .Deployment.SecretReferences }}
-            - name: {{ $key }}
+            - name: {{ if eq $key $.Deployment.Parameters.AuthTokenCarrier }}SWH_AUTH_TOKEN{{ else }}{{ $key }}{{ end }}
               valueFrom:
                 secretKeyRef:
                   name: {{ $ref.Name }}
