@@ -12,9 +12,9 @@ import (
 	"testing"
 
 	"github.com/codefly-dev/core/agents/services/sbom"
-	basev0 "github.com/codefly-dev/core/generated/go/codefly/base/v0"
-	agentv0 "github.com/codefly-dev/core/generated/go/codefly/services/agent/v0"
-	builderv0 "github.com/codefly-dev/core/generated/go/codefly/services/builder/v0"
+	basev1 "github.com/codefly-dev/core/generated/go/codefly/base/v1"
+	agentv1 "github.com/codefly-dev/core/generated/go/codefly/services/agent/v1"
+	builderv1 "github.com/codefly-dev/core/generated/go/codefly/services/builder/v1"
 	"github.com/codefly-dev/core/resources"
 	"github.com/stretchr/testify/require"
 	"gopkg.in/yaml.v3"
@@ -35,7 +35,7 @@ const pinnedReference = registry + "/service-warehouse@" + digest
 func newSBOMBuilder(t *testing.T) *Builder {
 	t.Helper()
 	builder := NewBuilder()
-	identity := &basev0.ServiceIdentity{
+	identity := &basev1.ServiceIdentity{
 		Workspace: "workspace", Module: "module", Name: "warehouse", Version: "1.2.3",
 		WorkspacePath: t.TempDir(), RelativeToWorkspace: ".",
 	}
@@ -147,11 +147,11 @@ func TestImageScopeReportsFailureRatherThanCoverage(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			setup(t)
-			resp, err := newSBOMBuilder(t).SBOM(context.Background(), &builderv0.SBOMRequest{Scope: builderv0.SBOMScope_SBOM_SCOPE_IMAGE})
+			resp, err := newSBOMBuilder(t).SBOM(context.Background(), &builderv1.SBOMRequest{Scope: builderv1.SBOMScope_SBOM_SCOPE_IMAGE})
 			require.NoError(t, err)
 
-			require.Equal(t, builderv0.SBOMStatus_ERROR, resp.GetState().GetState())
-			require.Equal(t, builderv0.SBOMScope_SBOM_SCOPE_IMAGE, resp.GetScope(), "the failure is attributed to the image request")
+			require.Equal(t, builderv1.SBOMStatus_ERROR, resp.GetState().GetState())
+			require.Equal(t, builderv1.SBOMScope_SBOM_SCOPE_IMAGE, resp.GetScope(), "the failure is attributed to the image request")
 			require.Empty(t, resp.GetImages(), "a failed scan carries no inventory")
 			require.Error(t, sbom.ValidateCoverage(testService, nil, resp), "a failed scan must not validate as coverage")
 		})
@@ -170,10 +170,10 @@ func TestSourceScopeKeepsTheExistingInventory(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
-	resp, err := newSBOMBuilder(t).SBOM(ctx, &builderv0.SBOMRequest{})
+	resp, err := newSBOMBuilder(t).SBOM(ctx, &builderv1.SBOMRequest{})
 	require.NoError(t, err)
 
-	require.NotEqual(t, builderv0.SBOMScope_SBOM_SCOPE_IMAGE, resp.GetScope(), "an unspecified scope must not be answered with image evidence")
+	require.NotEqual(t, builderv1.SBOMScope_SBOM_SCOPE_IMAGE, resp.GetScope(), "an unspecified scope must not be answered with image evidence")
 	require.Error(t, sbom.ValidateCoverage(testService, subjects, resp), "a source inventory must not validate as image coverage")
 }
 
@@ -185,21 +185,21 @@ func TestSourceScopeKeepsTheExistingInventory(t *testing.T) {
 // would declare test unsupported for a service that has no suite to run. Flipping
 // this is a rollout decision, which is why a test, not a comment, marks it.
 func TestImageSBOMIsServedButNotAdvertised(t *testing.T) {
-	info, err := NewService().GetAgentInformation(context.Background(), &agentv0.AgentInformationRequest{})
+	info, err := NewService().GetAgentInformation(context.Background(), &agentv1.AgentInformationRequest{})
 	require.NoError(t, err)
 	require.Nil(t, info.GetValidation(), "advertising image_sbom is a fleet rollout decision, not this agent's")
 
 	// And it is served: an explicit subject is scanned rather than answered as
 	// unsupported, so the failure here is the scanner's, not a missing
 	// implementation.
-	subject := &builderv0.ImageSubject{Reference: "not-pinned", Service: testService, Role: gatewayimage.Role}
-	resp, err := newSBOMBuilder(t).SBOM(context.Background(), &builderv0.SBOMRequest{
-		Scope:    builderv0.SBOMScope_SBOM_SCOPE_IMAGE,
-		Subjects: []*builderv0.ImageSubject{subject},
+	subject := &builderv1.ImageSubject{Reference: "not-pinned", Service: testService, Role: gatewayimage.Role}
+	resp, err := newSBOMBuilder(t).SBOM(context.Background(), &builderv1.SBOMRequest{
+		Scope:    builderv1.SBOMScope_SBOM_SCOPE_IMAGE,
+		Subjects: []*builderv1.ImageSubject{subject},
 	})
 	require.NoError(t, err)
-	require.Equal(t, builderv0.SBOMStatus_ERROR, resp.GetState().GetState(), resp.GetState().GetMessage())
-	require.NotEqual(t, builderv0.SBOMStatus_UNSUPPORTED, resp.GetState().GetState())
+	require.Equal(t, builderv1.SBOMStatus_ERROR, resp.GetState().GetState(), resp.GetState().GetMessage())
+	require.NotEqual(t, builderv1.SBOMStatus_UNSUPPORTED, resp.GetState().GetState())
 }
 
 func TestShippedPlatformsMatchTheReleasePipeline(t *testing.T) {
@@ -229,12 +229,12 @@ func TestReleaseEvidenceComesFromTheSharedCommand(t *testing.T) {
 
 // expectedFromReleasePipeline builds the coverage expectation from the publish
 // workflow, independently of the code that produces the evidence.
-func expectedFromReleasePipeline(t *testing.T, reference string) []*builderv0.ImageSubject {
+func expectedFromReleasePipeline(t *testing.T, reference string) []*builderv1.ImageSubject {
 	t.Helper()
 	platforms := publishedPlatforms(t)
-	expected := make([]*builderv0.ImageSubject, 0, len(platforms))
+	expected := make([]*builderv1.ImageSubject, 0, len(platforms))
 	for _, platform := range platforms {
-		expected = append(expected, &builderv0.ImageSubject{
+		expected = append(expected, &builderv1.ImageSubject{
 			Reference: reference,
 			Platform:  platform,
 			Role:      gatewayimage.Role,
@@ -520,24 +520,24 @@ func TestATagPublishesThroughOneOrderedWorkflow(t *testing.T) {
 
 // imageResponse wraps evidence in the complete image-scope response an agent
 // returns.
-func imageResponse(images []*builderv0.ImageSBOM) *builderv0.SBOMResponse {
-	return &builderv0.SBOMResponse{
-		State:  &builderv0.SBOMStatus{State: builderv0.SBOMStatus_COMPLETE},
-		Scope:  builderv0.SBOMScope_SBOM_SCOPE_IMAGE,
+func imageResponse(images []*builderv1.ImageSBOM) *builderv1.SBOMResponse {
+	return &builderv1.SBOMResponse{
+		State:  &builderv1.SBOMStatus{State: builderv1.SBOMStatus_COMPLETE},
+		Scope:  builderv1.SBOMScope_SBOM_SCOPE_IMAGE,
 		Images: images,
 	}
 }
 
 // evidenceFor builds one digest-bound inventory per subject, each with a
 // distinct digest so coverage is matched per platform.
-func evidenceFor(subjects []*builderv0.ImageSubject) []*builderv0.ImageSBOM {
-	images := make([]*builderv0.ImageSBOM, 0, len(subjects))
+func evidenceFor(subjects []*builderv1.ImageSubject) []*builderv1.ImageSBOM {
+	images := make([]*builderv1.ImageSBOM, 0, len(subjects))
 	for i, subject := range subjects {
-		images = append(images, &builderv0.ImageSBOM{
+		images = append(images, &builderv1.ImageSBOM{
 			Digest:   fmt.Sprintf("sha256:%064d", i),
 			Platform: subject.GetPlatform(),
-			Subjects: []*builderv0.ImageSubject{subject},
-			Bom:      &agentv0.Bom{Components: []*agentv0.Component{{Name: "libc", Version: "2.36"}}},
+			Subjects: []*builderv1.ImageSubject{subject},
+			Bom:      &agentv1.Bom{Components: []*agentv1.Component{{Name: "libc", Version: "2.36"}}},
 			Tool:     "syft",
 			Sha256:   fmt.Sprintf("%064d", i),
 		})

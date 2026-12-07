@@ -15,10 +15,10 @@ on:
 jobs:
   agent-ci:
     # Pinned to an immutable core commit SHA, not @main (see release.yml): core's
-    # v0.19.4, the release go.mod requires. Bump the two together, which
+    # v0.20.5, the release go.mod requires. Bump the two together, which
     # TestCorePinsAreOneImmutableCommitMatchingGoMod holds.
-    uses: codefly-dev/core/.github/workflows/agent-ci.yml@5b9dbf5d7f03dd048d7b741dc8b79ab2bc407ab3 # v0.19.4
+    uses: codefly-dev/core/.github/workflows/agent-ci.yml@399f4687529a0a2fcd49e6fc328212db56c192c8 # v0.20.5
     with:
       # The CLI release the gate runs with. agent.codefly.yaml selects the
-      # source-packager version (0.0.69); go.mod selects Go 1.27.4.
-      codefly-cli-version: "0.1.185"
+      # source-packager version (0.0.80); go.mod selects Go 1.27.4.
+      codefly-cli-version: "0.1.267"

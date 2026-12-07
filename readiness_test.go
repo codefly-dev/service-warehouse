@@ -7,8 +7,8 @@ import (
 	"time"
 
 	"github.com/codefly-dev/core/callertoken"
-	basev0 "github.com/codefly-dev/core/generated/go/codefly/base/v0"
-	runtimev0 "github.com/codefly-dev/core/generated/go/codefly/services/runtime/v0"
+	basev1 "github.com/codefly-dev/core/generated/go/codefly/base/v1"
+	runtimev1 "github.com/codefly-dev/core/generated/go/codefly/services/runtime/v1"
 	"github.com/codefly-dev/core/resources"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
@@ -49,12 +49,12 @@ func startGateway(t *testing.T, token string) (string, *grpchealth.Server) {
 func runtimeAt(t *testing.T, address string, token string) *Runtime {
 	t.Helper()
 	rt := NewRuntime()
-	endpoint := &basev0.Endpoint{Name: "grpc", Api: "grpc"}
+	endpoint := &basev1.Endpoint{Name: "grpc", Api: "grpc"}
 	rt.GrpcEndpoint = endpoint
 	rt.Runtime.WithContext(resources.NewRuntimeContextNative())
-	rt.NetworkMappings = []*basev0.NetworkMapping{{
+	rt.NetworkMappings = []*basev1.NetworkMapping{{
 		Endpoint:  endpoint,
-		Instances: []*basev0.NetworkInstance{{Address: address, Access: resources.NewNativeNetworkAccess()}},
+		Instances: []*basev1.NetworkInstance{{Address: address, Access: resources.NewNativeNetworkAccess()}},
 	}}
 	rt.gatewayToken = token
 	return rt
@@ -136,11 +136,11 @@ func TestRuntimeTestReportsRunLevelOutcome(t *testing.T) {
 	for _, tc := range []struct {
 		name           string
 		serving        healthv1.HealthCheckResponse_ServingStatus
-		want           runtimev0.TestRunResult_State
+		want           runtimev1.TestRunResult_State
 		passed, failed int32
 	}{
-		{"serving", healthv1.HealthCheckResponse_SERVING, runtimev0.TestRunResult_PASSED, 1, 0},
-		{"not serving", healthv1.HealthCheckResponse_NOT_SERVING, runtimev0.TestRunResult_FAILED, 0, 1},
+		{"serving", healthv1.HealthCheckResponse_SERVING, runtimev1.TestRunResult_PASSED, 1, 0},
+		{"not serving", healthv1.HealthCheckResponse_NOT_SERVING, runtimev1.TestRunResult_FAILED, 0, 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			health.SetServingStatus("", tc.serving)
@@ -151,7 +151,7 @@ func TestRuntimeTestReportsRunLevelOutcome(t *testing.T) {
 			}
 			ctx, cancel := context.WithTimeout(context.Background(), budget)
 			defer cancel()
-			response, err := rt.Test(ctx, &runtimev0.TestRequest{})
+			response, err := rt.Test(ctx, &runtimev1.TestRequest{})
 			require.NoError(t, err)
 			require.Equal(t, tc.want, response.GetResult().GetState())
 			require.EqualValues(t, 1, response.GetCounts().GetTotal())
@@ -160,10 +160,10 @@ func TestRuntimeTestReportsRunLevelOutcome(t *testing.T) {
 			require.Equal(t, tc.passed, response.GetTestsPassed())
 			require.Equal(t, tc.failed, response.GetTestsFailed())
 			if tc.failed > 0 {
-				require.Equal(t, runtimev0.TestStatus_ERROR, response.GetStatus().GetState())
+				require.Equal(t, runtimev1.TestStatus_ERROR, response.GetStatus().GetState())
 				require.Contains(t, response.GetResult().GetMessage(), "not ready")
 			} else {
-				require.Equal(t, runtimev0.TestStatus_SUCCESS, response.GetStatus().GetState())
+				require.Equal(t, runtimev1.TestStatus_SUCCESS, response.GetStatus().GetState())
 			}
 		})
 	}

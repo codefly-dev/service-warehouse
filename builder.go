@@ -10,8 +10,8 @@ import (
 	"github.com/codefly-dev/core/agents/communicate"
 	"github.com/codefly-dev/core/agents/services"
 	"github.com/codefly-dev/core/agents/services/sbom"
-	v0 "github.com/codefly-dev/core/generated/go/codefly/base/v0"
-	builderv0 "github.com/codefly-dev/core/generated/go/codefly/services/builder/v0"
+	v0 "github.com/codefly-dev/core/generated/go/codefly/base/v1"
+	builderv1 "github.com/codefly-dev/core/generated/go/codefly/services/builder/v1"
 	"github.com/codefly-dev/core/resources"
 	"github.com/codefly-dev/core/standards"
 	"github.com/codefly-dev/core/wool"
@@ -58,7 +58,7 @@ func NewBuilder() *Builder {
 	}
 }
 
-func (s *Builder) Load(ctx context.Context, req *builderv0.LoadRequest) (*builderv0.LoadResponse, error) {
+func (s *Builder) Load(ctx context.Context, req *builderv1.LoadRequest) (*builderv1.LoadResponse, error) {
 	defer s.Wool.Catch()
 	return s.Builder.LoadService(ctx, req, services.BuilderLoad{
 		Settings:         s.Settings,
@@ -75,7 +75,7 @@ func (s *Builder) Load(ctx context.Context, req *builderv0.LoadRequest) (*builde
 	})
 }
 
-func (s *Builder) Audit(ctx context.Context, req *builderv0.AuditRequest) (*builderv0.AuditResponse, error) {
+func (s *Builder) Audit(ctx context.Context, req *builderv1.AuditRequest) (*builderv1.AuditResponse, error) {
 	defer s.Wool.Catch()
 	ctx = s.Wool.Inject(ctx)
 	image, err := publishedGatewayImage()
@@ -90,10 +90,10 @@ func (s *Builder) Audit(ctx context.Context, req *builderv0.AuditRequest) (*buil
 // and platform of every image the service ships. A caller that resolved the
 // images itself passes them as subjects; an empty subject list asks the agent to
 // enumerate its own.
-func (s *Builder) SBOM(ctx context.Context, req *builderv0.SBOMRequest) (*builderv0.SBOMResponse, error) {
+func (s *Builder) SBOM(ctx context.Context, req *builderv1.SBOMRequest) (*builderv1.SBOMResponse, error) {
 	defer s.Wool.Catch()
 	ctx = s.Wool.Inject(ctx)
-	if req.GetScope() != builderv0.SBOMScope_SBOM_SCOPE_IMAGE {
+	if req.GetScope() != builderv1.SBOMScope_SBOM_SCOPE_IMAGE {
 		image, err := publishedGatewayImage()
 		if err != nil {
 			return s.Builder.SBOMError(err)
@@ -116,7 +116,7 @@ func (s *Builder) SBOM(ctx context.Context, req *builderv0.SBOMRequest) (*builde
 //
 // Core derives the subjects from the same gateway metadata the release command
 // uses, so release evidence describes the images the agent reports.
-func (s *Builder) imageSubjects(ctx context.Context) ([]*builderv0.ImageSubject, error) {
+func (s *Builder) imageSubjects(ctx context.Context) ([]*builderv1.ImageSubject, error) {
 	image, overridden, err := effectiveGatewayImage()
 	if err != nil {
 		return nil, err
@@ -128,7 +128,7 @@ func (s *Builder) imageSubjects(ctx context.Context) ([]*builderv0.ImageSubject,
 	return sbom.ImageSubjects(ctx, published, overridden)
 }
 
-func (s *Builder) Deploy(ctx context.Context, req *builderv0.DeploymentRequest) (*builderv0.DeploymentResponse, error) {
+func (s *Builder) Deploy(ctx context.Context, req *builderv1.DeploymentRequest) (*builderv1.DeploymentResponse, error) {
 	defer s.Wool.Catch()
 	ctx = s.Wool.Inject(ctx)
 	image, err := publishedGatewayImage()
@@ -223,10 +223,10 @@ func (s *Builder) Deploy(ctx context.Context, req *builderv0.DeploymentRequest) 
 
 // rejectAnonymousDeploymentConfiguration reserves this key for the template's
 // literal false. Reject its presence, regardless of value, group or delivery
-// mechanism: a reference's value cannot be known at render time. Core v0.19.4
+// mechanism: a reference's value cannot be known at render time. Core v0.20.5
 // exposes secret references but no ConfigMap-reference field; raw configuration
 // and environment-manager values cover its ConfigMap/Secret data paths.
-func (s *Builder) rejectAnonymousDeploymentConfiguration(req *builderv0.DeploymentRequest) error {
+func (s *Builder) rejectAnonymousDeploymentConfiguration(req *builderv1.DeploymentRequest) error {
 	reject := func(key string) error {
 		if key == "SWH_ALLOW_ANONYMOUS" || strings.HasSuffix(key, "__SWH_ALLOW_ANONYMOUS") {
 			return fmt.Errorf("SWH_ALLOW_ANONYMOUS is only an explicit local gateway opt-in; the key is reserved in deployments, including values and references")
@@ -306,7 +306,7 @@ func workloadPodOverlay() *services.PodTemplateOverlay {
 	return &services.PodTemplateOverlay{ServiceAccount: &services.WorkloadServiceAccount{}}
 }
 
-func (s *Builder) Create(ctx context.Context, req *builderv0.CreateRequest) (*builderv0.CreateResponse, error) {
+func (s *Builder) Create(ctx context.Context, req *builderv1.CreateRequest) (*builderv1.CreateResponse, error) {
 	defer s.Wool.Catch()
 	if s.Settings.Backend == "" {
 		s.Settings.Backend = "mem"
@@ -340,7 +340,7 @@ func (s *Builder) CreateEndpoints(ctx context.Context) error {
 	return nil
 }
 
-func (s *Builder) Communicate(stream builderv0.Builder_CommunicateServer) error {
+func (s *Builder) Communicate(stream builderv1.Builder_CommunicateServer) error {
 	asker := communicate.NewQuestionAsker(stream)
 	_, err := asker.RunSequence(nil)
 	return err

@@ -164,7 +164,7 @@ catalog-only backend, with no query execution). Removing that setting falls back
 to the gateway's unsupported `duckdb` default and startup fails. The agent's
 `Test` step performs the same health and authenticated `Capabilities` check as
 `Start`, so conformance's Init → Test path rejects a dead gateway. It returns an
-explicit run-level `PASSED` or `FAILED` result and consistent counts; CLI 0.1.185
+explicit run-level `PASSED` or `FAILED` result and consistent counts; CLI 0.1.267
 requires that verdict rather than inferring it from legacy status fields.
 The agent delivers `SWH_BACKEND`, `SWH_DATABASE`,
 `SWH_DATASET` and `SWH_LOCATION`, and refuses `SWH_CREDENTIALS_FILE`, which
@@ -212,7 +212,7 @@ The key `SWH_ALLOW_ANONYMOUS` is reserved in deployments: any caller-supplied
 occurrence is refused, including secret references, templated/secret/plain
 configuration, raw ConfigMap data and environment overrides, even with an empty
 or `false` value. The template owns the single literal `false` entry. Core
-v0.19.4 exposes no ConfigMap-reference input; it cannot render a ConfigMap-key
+v0.20.5 exposes no ConfigMap-reference input; it cannot render a ConfigMap-key
 reference supplied through that API. A configured `SWH_CREDENTIALS_FILE` is also refused because nothing mounts that file: grant
 the dedicated ServiceAccount a workload identity, or supply a mount and variable
 through an external overlay. Other `SWH_*` values are bound onto the container
@@ -323,7 +323,7 @@ seed is `0.0.1`; `codefly publish` increments it, so the **first release is
    generated-service `codefly ci run`. Done for v0.0.2 (run 38167325616); since
    then `agent-ci.yml` runs on every pull request.
 7. Confirm the repository's `GH_PAT` release secret is configured, and retain
-   source packager `codefly.dev/go:0.0.69` and the Go 1.27.4 toolchain `go.mod` selects.
+   source packager `codefly.dev/go:0.0.80` and the Go 1.27.4 toolchain `go.mod` selects.
 8. From clean, synced `main` with Docker available, run `codefly publish`.
    Verify that the tag matches `agent.codefly.yaml`, the locked image's version
    labels match `0.0.2`, image tags resolve to the locked digest, and the workflow
@@ -350,8 +350,8 @@ initial empty lock only with complete history, no `v*` tag, and no prior nonempt
 lock in fetched history. Clearing an established lock fails CI even before the
 first tag.
 
-[sbom]: https://github.com/codefly-dev/core/blob/v0.19.4/docs/sbom.md
-[publisher]: https://github.com/codefly-dev/core/blob/v0.19.4/.github/actions/publish-service-image/action.yml
+[sbom]: https://github.com/codefly-dev/core/blob/v0.20.5/docs/sbom.md
+[publisher]: https://github.com/codefly-dev/core/blob/v0.20.5/.github/actions/publish-service-image/action.yml
 
 ## Develop
 
@@ -366,12 +366,12 @@ go test -race ./...      # unit tests (mem backend + bufconn server) and the age
 
 The release-gate regression tests use `git` and `jq` (also present in CI).
 
-The source packager is pinned to `codefly.dev/go:0.0.69`, whose image recipes use
+The source packager is pinned to `codefly.dev/go:0.0.80`, whose image recipes use
 immutable digests. `go.mod` sets the Go floor (`go 1.27.4`); CI reads it through
 `go-version-file: go.mod`, and the gateway Dockerfile pins the matching Go image
 index and keeps that image's `GOTOOLCHAIN=local`, so the directive is the one
 source and nothing selects an older toolchain. For local conformance, run
-`codefly agent ci` with CLI **0.1.185**, as pinned in
+`codefly agent ci` with CLI **0.1.267**, as pinned in
 `agent-ci.yml`. Before the first image lock, also set
 `SWH_GATEWAY_IMAGE=service-warehouse:e2e` to a locally built image when verifying
 the generated service's test phase. This override is only for runtime and image

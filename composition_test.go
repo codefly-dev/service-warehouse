@@ -10,9 +10,9 @@ import (
 
 	"github.com/codefly-dev/core/agents/services"
 	agenttesting "github.com/codefly-dev/core/agents/testing"
-	basev0 "github.com/codefly-dev/core/generated/go/codefly/base/v0"
-	agentv0 "github.com/codefly-dev/core/generated/go/codefly/services/agent/v0"
-	builderv0 "github.com/codefly-dev/core/generated/go/codefly/services/builder/v0"
+	basev1 "github.com/codefly-dev/core/generated/go/codefly/base/v1"
+	agentv1 "github.com/codefly-dev/core/generated/go/codefly/services/agent/v1"
+	builderv1 "github.com/codefly-dev/core/generated/go/codefly/services/builder/v1"
 	"github.com/codefly-dev/core/resources"
 	"github.com/codefly-dev/core/standards"
 	"github.com/stretchr/testify/require"
@@ -43,12 +43,12 @@ func TestLoadConfigurationDefaults(t *testing.T) {
 	require.Equal(t, resolved{}, svc.conf)
 }
 
-func configuration(values map[string]string) *basev0.Configuration {
-	var configured []*basev0.ConfigurationValue
+func configuration(values map[string]string) *basev1.Configuration {
+	var configured []*basev1.ConfigurationValue
 	for key, value := range values {
-		configured = append(configured, &basev0.ConfigurationValue{Key: key, Value: value})
+		configured = append(configured, &basev1.ConfigurationValue{Key: key, Value: value})
 	}
-	return &basev0.Configuration{Infos: []*basev0.ConfigurationInformation{{
+	return &basev1.Configuration{Infos: []*basev1.ConfigurationInformation{{
 		Name:                configurationGroup,
 		ConfigurationValues: configured,
 	}}}
@@ -105,7 +105,7 @@ func TestResolveGatewayToken(t *testing.T) {
 }
 
 func TestResolveServingGRPCEndpoint(t *testing.T) {
-	endpoint, err := resolveServingGRPCEndpoint(context.Background(), []*basev0.Endpoint{{Name: "grpc", Api: "grpc"}})
+	endpoint, err := resolveServingGRPCEndpoint(context.Background(), []*basev1.Endpoint{{Name: "grpc", Api: "grpc"}})
 	require.NoError(t, err)
 	require.Equal(t, "grpc", endpoint.Name)
 
@@ -120,19 +120,19 @@ func TestConnectionString(t *testing.T) {
 func headlessService(t *testing.T) *Service {
 	t.Helper()
 	svc := NewService()
-	identity := &basev0.ServiceIdentity{Workspace: "workspace", Module: "module", Name: "warehouse", Version: "1.2.3", WorkspacePath: t.TempDir(), RelativeToWorkspace: "."}
+	identity := &basev1.ServiceIdentity{Workspace: "workspace", Module: "module", Name: "warehouse", Version: "1.2.3", WorkspacePath: t.TempDir(), RelativeToWorkspace: "."}
 	require.NoError(t, svc.Base.HeadlessLoad(context.Background(), identity))
 	return svc
 }
 
-func connectionValues(t *testing.T, svc *Service) map[string]*basev0.ConfigurationValue {
+func connectionValues(t *testing.T, svc *Service) map[string]*basev1.ConfigurationValue {
 	t.Helper()
 	conf, err := svc.CreateConnectionConfiguration(context.Background(), nil,
-		&basev0.NetworkInstance{Address: "localhost:9465", Access: resources.NewNativeNetworkAccess()})
+		&basev1.NetworkInstance{Address: "localhost:9465", Access: resources.NewNativeNetworkAccess()})
 	require.NoError(t, err)
 	require.Len(t, conf.Infos, 1)
 	require.Equal(t, configurationGroup, conf.Infos[0].Name)
-	values := map[string]*basev0.ConfigurationValue{}
+	values := map[string]*basev1.ConfigurationValue{}
 	for _, value := range conf.Infos[0].ConfigurationValues {
 		values[value.Key] = value
 	}
@@ -166,7 +166,7 @@ func TestConnectionConfigurationWithoutTokenOmitsIt(t *testing.T) {
 }
 
 func TestAgentInformationDocumentsTheConfigurationGroup(t *testing.T) {
-	info, err := NewService().GetAgentInformation(context.Background(), &agentv0.AgentInformationRequest{})
+	info, err := NewService().GetAgentInformation(context.Background(), &agentv1.AgentInformationRequest{})
 	require.NoError(t, err)
 	require.Len(t, info.GetConfigurationDetails(), 1)
 	group := info.GetConfigurationDetails()[0]
@@ -291,7 +291,7 @@ func newDeployBuilder(t *testing.T, ctx context.Context) *Builder {
 	t.Helper()
 	withPublishedLock(t)
 	builder := NewBuilder()
-	identity := &basev0.ServiceIdentity{Workspace: "workspace", Module: "module", Name: "warehouse", Version: "1.2.3", WorkspacePath: t.TempDir(), RelativeToWorkspace: "."}
+	identity := &basev1.ServiceIdentity{Workspace: "workspace", Module: "module", Name: "warehouse", Version: "1.2.3", WorkspacePath: t.TempDir(), RelativeToWorkspace: "."}
 	require.NoError(t, builder.Base.HeadlessLoad(ctx, identity))
 	builder.Base.Information = &services.Information{Service: resources.ToServiceWithCase(resources.ServiceIdentityFromProto(identity))}
 	builder.Base.EnvironmentVariables.SetIdentity(identity)
@@ -300,15 +300,15 @@ func newDeployBuilder(t *testing.T, ctx context.Context) *Builder {
 
 // deployRequest builds a Kubernetes DeploymentRequest carrying the given
 // warehouse configuration values, rendering into destination.
-func deployRequest(destination string, values map[string]string, profile builderv0.KubernetesOutputProfile) *builderv0.DeploymentRequest {
-	return &builderv0.DeploymentRequest{
-		Environment: &basev0.Environment{Name: "test", Fixture: "dev-admin"},
-		Deployment: &builderv0.Deployment{Kind: &builderv0.Deployment_Kubernetes{
-			Kubernetes: &builderv0.KubernetesDeployment{
+func deployRequest(destination string, values map[string]string, profile builderv1.KubernetesOutputProfile) *builderv1.DeploymentRequest {
+	return &builderv1.DeploymentRequest{
+		Environment: &basev1.Environment{Name: "test", Fixture: "dev-admin"},
+		Deployment: &builderv1.Deployment{Kind: &builderv1.Deployment_Kubernetes{
+			Kubernetes: &builderv1.KubernetesDeployment{
 				Namespace:   "codefly",
 				Destination: destination,
 				Profile:     profile,
-				SecretReferences: map[string]*builderv0.KubernetesSecretKeyReference{
+				SecretReferences: map[string]*builderv1.KubernetesSecretKeyReference{
 					"SWH_AUTH_TOKEN": {Name: "warehouse-auth", Key: "token"},
 				},
 			},
@@ -318,8 +318,8 @@ func deployRequest(destination string, values map[string]string, profile builder
 }
 
 const (
-	ephemeral  = builderv0.KubernetesOutputProfile_KUBERNETES_OUTPUT_PROFILE_EPHEMERAL_LOCAL_APPLY_V1
-	restricted = builderv0.KubernetesOutputProfile_KUBERNETES_OUTPUT_PROFILE_RESTRICTED_PORTABLE_V1
+	ephemeral  = builderv1.KubernetesOutputProfile_KUBERNETES_OUTPUT_PROFILE_EPHEMERAL_LOCAL_APPLY_V1
+	restricted = builderv1.KubernetesOutputProfile_KUBERNETES_OUTPUT_PROFILE_RESTRICTED_PORTABLE_V1
 )
 
 func renderedDeployment(t *testing.T, destination string) string {
@@ -347,7 +347,7 @@ func TestDeployResolvesConfigurationIntoTheManifest(t *testing.T) {
 		"SWH_LOCATION": "us-central1",
 	}, ephemeral))
 	require.NoError(t, err)
-	require.Equal(t, builderv0.DeploymentStatus_SUCCESS, resp.GetState().GetState(), resp.GetState().GetMessage())
+	require.Equal(t, builderv1.DeploymentStatus_SUCCESS, resp.GetState().GetState(), resp.GetState().GetMessage())
 
 	env := deploymentEnv(t, renderedDeployment(t, destination))
 	require.Equal(t, "bigquery", env["SWH_BACKEND"])
@@ -368,7 +368,7 @@ func TestDeployRendersTheServiceSettingsWhenTheEnvironmentSuppliesNone(t *testin
 
 	resp, err := builder.Deploy(ctx, deployRequest(destination, nil, restricted))
 	require.NoError(t, err)
-	require.Equal(t, builderv0.DeploymentStatus_SUCCESS, resp.GetState().GetState(), resp.GetState().GetMessage())
+	require.Equal(t, builderv1.DeploymentStatus_SUCCESS, resp.GetState().GetState(), resp.GetState().GetMessage())
 	require.Equal(t, "bigquery", deploymentEnv(t, renderedDeployment(t, destination))["SWH_BACKEND"])
 }
 
@@ -392,7 +392,7 @@ func TestDeployRefusesWhatItHasNoWayToDeliver(t *testing.T) {
 
 			resp, err := builder.Deploy(ctx, deployRequest(destination, tc.values, ephemeral))
 			require.NoError(t, err)
-			require.Equal(t, builderv0.DeploymentStatus_ERROR, resp.GetState().GetState())
+			require.Equal(t, builderv1.DeploymentStatus_ERROR, resp.GetState().GetState())
 			require.Contains(t, resp.GetState().GetMessage(), tc.want)
 			entries, err := os.ReadDir(destination)
 			require.NoError(t, err)
@@ -411,7 +411,7 @@ func TestDeployRefusesWhileNoGatewayImageIsPublished(t *testing.T) {
 
 	resp, err := builder.Deploy(ctx, deployRequest(destination, nil, restricted))
 	require.NoError(t, err)
-	require.Equal(t, builderv0.DeploymentStatus_ERROR, resp.GetState().GetState())
+	require.Equal(t, builderv1.DeploymentStatus_ERROR, resp.GetState().GetState())
 	require.Contains(t, resp.GetState().GetMessage(), resources.ErrImageUnpublished.Error())
 }
 
@@ -429,7 +429,7 @@ func TestDeployRestrictedBindsTheWorkloadIdentity(t *testing.T) {
 		"SWH_BACKEND": "bigquery", "SWH_DATABASE": "example-cell-platform",
 	}, restricted))
 	require.NoError(t, err)
-	require.Equal(t, builderv0.DeploymentStatus_SUCCESS, resp.GetState().GetState(), resp.GetState().GetMessage())
+	require.Equal(t, builderv1.DeploymentStatus_SUCCESS, resp.GetState().GetState(), resp.GetState().GetMessage())
 
 	files := map[string]string{}
 	require.NoError(t, filepath.WalkDir(destination, func(path string, d os.DirEntry, err error) error {
@@ -497,22 +497,22 @@ func TestDeployRestrictedBindsTheWorkloadIdentity(t *testing.T) {
 func TestDeployServicePublishesAllocatedPort(t *testing.T) {
 	ctx := context.Background()
 	builder := newDeployBuilder(t, ctx)
-	builder.GrpcEndpoint = &basev0.Endpoint{Name: "grpc", Module: "module", Service: "warehouse", Api: standards.GRPC}
+	builder.GrpcEndpoint = &basev1.Endpoint{Name: "grpc", Module: "module", Service: "warehouse", Api: standards.GRPC}
 	destination := t.TempDir()
 	req := deployRequest(destination, nil, restricted)
 	instance := resources.NewNetworkInstance("warehouse.codefly.svc.cluster.local", 9090)
 	instance.Access = resources.NewContainerNetworkAccess()
-	req.NetworkMappings = []*basev0.NetworkMapping{
-		{Endpoint: builder.GrpcEndpoint, Instances: []*basev0.NetworkInstance{instance}},
+	req.NetworkMappings = []*basev1.NetworkMapping{
+		{Endpoint: builder.GrpcEndpoint, Instances: []*basev1.NetworkInstance{instance}},
 		// Another service's endpoint is never published by this Service.
 		{
-			Endpoint:  &basev0.Endpoint{Name: "grpc", Module: "module", Service: "other", Api: standards.GRPC},
-			Instances: []*basev0.NetworkInstance{instance},
+			Endpoint:  &basev1.Endpoint{Name: "grpc", Module: "module", Service: "other", Api: standards.GRPC},
+			Instances: []*basev1.NetworkInstance{instance},
 		},
 	}
 	resp, err := builder.Deploy(ctx, req)
 	require.NoError(t, err)
-	require.Equal(t, builderv0.DeploymentStatus_SUCCESS, resp.GetState().GetState(), resp.GetState().GetMessage())
+	require.Equal(t, builderv1.DeploymentStatus_SUCCESS, resp.GetState().GetState(), resp.GetState().GetMessage())
 	service, err := os.ReadFile(filepath.Join(destination, "base", "service.yaml"))
 	require.NoError(t, err)
 	require.Contains(t, string(service), "    - name: grpc\n      port: 9090\n      targetPort: 9465\n")
@@ -527,7 +527,7 @@ func TestDeployServiceFallsBackToContainerPort(t *testing.T) {
 
 	resp, err := builder.Deploy(ctx, deployRequest(destination, nil, ephemeral))
 	require.NoError(t, err)
-	require.Equal(t, builderv0.DeploymentStatus_SUCCESS, resp.GetState().GetState(), resp.GetState().GetMessage())
+	require.Equal(t, builderv1.DeploymentStatus_SUCCESS, resp.GetState().GetState(), resp.GetState().GetMessage())
 	service, err := os.ReadFile(filepath.Join(destination, "base", "service.yaml"))
 	require.NoError(t, err)
 	require.Contains(t, string(service), "    - name: grpc\n      port: 9465\n      targetPort: 9465\n")
@@ -548,7 +548,7 @@ func TestCreateEndpointsDeclaresAnInternalGRPCEndpoint(t *testing.T) {
 // Both output profiles use the same external secret, so a portable rendering
 // never needs a plaintext credential. Consumers reference that key as well.
 func TestDeployRequiresAuthenticationAndRendersNetworkBoundary(t *testing.T) {
-	for _, profile := range []builderv0.KubernetesOutputProfile{ephemeral, restricted} {
+	for _, profile := range []builderv1.KubernetesOutputProfile{ephemeral, restricted} {
 		t.Run(profile.String(), func(t *testing.T) {
 			ctx := context.Background()
 			builder := newDeployBuilder(t, ctx)
@@ -557,7 +557,7 @@ func TestDeployRequiresAuthenticationAndRendersNetworkBoundary(t *testing.T) {
 			req.GetDeployment().GetKubernetes().SecretReferences = nil
 			resp, err := builder.Deploy(ctx, req)
 			require.NoError(t, err)
-			require.Equal(t, builderv0.DeploymentStatus_ERROR, resp.GetState().GetState())
+			require.Equal(t, builderv1.DeploymentStatus_ERROR, resp.GetState().GetState())
 			require.Contains(t, resp.GetState().GetMessage(), "requires an SWH_AUTH_TOKEN Kubernetes secret reference")
 			entries, err := os.ReadDir(destination)
 			require.NoError(t, err)
@@ -566,7 +566,7 @@ func TestDeployRequiresAuthenticationAndRendersNetworkBoundary(t *testing.T) {
 			req = deployRequest(destination, nil, profile)
 			resp, err = builder.Deploy(ctx, req)
 			require.NoError(t, err)
-			require.Equal(t, builderv0.DeploymentStatus_SUCCESS, resp.GetState().GetState(), resp.GetState().GetMessage())
+			require.Equal(t, builderv1.DeploymentStatus_SUCCESS, resp.GetState().GetState(), resp.GetState().GetMessage())
 			var deployment map[string]any
 			require.NoError(t, yaml.Unmarshal([]byte(renderedDeployment(t, destination)), &deployment))
 			container := deployment["spec"].(map[string]any)["template"].(map[string]any)["spec"].(map[string]any)["containers"].([]any)[0].(map[string]any)
@@ -601,46 +601,46 @@ func TestDeployRequiresAuthenticationAndRendersNetworkBoundary(t *testing.T) {
 
 func TestDeployRejectsAnonymousKeyFromEveryConfigurationSource(t *testing.T) {
 	const key = "SWH_ALLOW_ANONYMOUS"
-	cases := map[string]func(*Builder, *builderv0.DeploymentRequest){
-		"secret reference": func(_ *Builder, req *builderv0.DeploymentRequest) {
-			req.GetDeployment().GetKubernetes().SecretReferences[key] = &builderv0.KubernetesSecretKeyReference{Name: "override", Key: "flag"}
+	cases := map[string]func(*Builder, *builderv1.DeploymentRequest){
+		"secret reference": func(_ *Builder, req *builderv1.DeploymentRequest) {
+			req.GetDeployment().GetKubernetes().SecretReferences[key] = &builderv1.KubernetesSecretKeyReference{Name: "override", Key: "flag"}
 		},
-		"nil secret reference": func(_ *Builder, req *builderv0.DeploymentRequest) {
+		"nil secret reference": func(_ *Builder, req *builderv1.DeploymentRequest) {
 			req.GetDeployment().GetKubernetes().SecretReferences[key] = nil
 		},
-		"secret configuration": func(_ *Builder, req *builderv0.DeploymentRequest) {
+		"secret configuration": func(_ *Builder, req *builderv1.DeploymentRequest) {
 			req.Configuration = configuration(map[string]string{key: "true"})
 			req.Configuration.Infos[0].ConfigurationValues[0].Secret = true
 		},
-		"templated configuration": func(_ *Builder, req *builderv0.DeploymentRequest) {
+		"templated configuration": func(_ *Builder, req *builderv1.DeploymentRequest) {
 			req.Configuration = configuration(map[string]string{key: ""})
-			req.Configuration.Infos[0].ConfigurationValues[0].Template = &basev0.ConfigurationValueTemplate{}
+			req.Configuration.Infos[0].ConfigurationValues[0].Template = &basev1.ConfigurationValueTemplate{}
 		},
-		"another group": func(_ *Builder, req *builderv0.DeploymentRequest) {
+		"another group": func(_ *Builder, req *builderv1.DeploymentRequest) {
 			req.Configuration = configuration(map[string]string{key: "true"})
 			req.Configuration.Infos[0].Name = "another"
 		},
-		"dependency configuration": func(_ *Builder, req *builderv0.DeploymentRequest) {
-			req.DependenciesConfigurations = []*basev0.Configuration{configuration(map[string]string{key: "true"})}
+		"dependency configuration": func(_ *Builder, req *builderv1.DeploymentRequest) {
+			req.DependenciesConfigurations = []*basev1.Configuration{configuration(map[string]string{key: "true"})}
 		},
-		"ConfigMap data via raw configuration": func(b *Builder, _ *builderv0.DeploymentRequest) {
+		"ConfigMap data via raw configuration": func(b *Builder, _ *builderv1.DeploymentRequest) {
 			require.NoError(t, b.EnvironmentVariables.AddRawConfigurations(context.Background(), configuration(map[string]string{key: "true"})))
 		},
-		"environment override": func(b *Builder, _ *builderv0.DeploymentRequest) {
+		"environment override": func(b *Builder, _ *builderv1.DeploymentRequest) {
 			b.EnvironmentVariables.SetOverrides(map[string]string{key: "true"})
 		},
-		"configuration carrier": func(b *Builder, _ *builderv0.DeploymentRequest) {
+		"configuration carrier": func(b *Builder, _ *builderv1.DeploymentRequest) {
 			b.EnvironmentVariables.SetOverrides(map[string]string{"CODEFLY__SERVICE_CONFIGURATION__MODULE__WAREHOUSE__WAREHOUSE__" + key: "true"})
 		},
 	}
 	// Presence is prohibited: false or an unresolved/empty value must not create
 	// a second entry that can later be rebound from another delivery source.
 	for _, value := range []string{"true", "false", "", "1", "TRUE", "yes"} {
-		cases["literal "+value] = func(_ *Builder, req *builderv0.DeploymentRequest) {
+		cases["literal "+value] = func(_ *Builder, req *builderv1.DeploymentRequest) {
 			req.Configuration = configuration(map[string]string{key: value})
 		}
 	}
-	for _, profile := range []builderv0.KubernetesOutputProfile{ephemeral, restricted} {
+	for _, profile := range []builderv1.KubernetesOutputProfile{ephemeral, restricted} {
 		for name, prepare := range cases {
 			t.Run(profile.String()+"/"+name, func(t *testing.T) {
 				builder := newDeployBuilder(t, context.Background())
@@ -649,7 +649,7 @@ func TestDeployRejectsAnonymousKeyFromEveryConfigurationSource(t *testing.T) {
 				prepare(builder, req)
 				response, err := builder.Deploy(context.Background(), req)
 				require.NoError(t, err)
-				require.Equal(t, builderv0.DeploymentStatus_ERROR, response.GetState().GetState())
+				require.Equal(t, builderv1.DeploymentStatus_ERROR, response.GetState().GetState())
 				require.Contains(t, response.GetState().GetMessage(), key)
 				require.Contains(t, response.GetState().GetMessage(), "key is reserved")
 				files, err := os.ReadDir(destination)
@@ -680,15 +680,15 @@ func TestDeployResolvesOwnPromotedWarehouseToken(t *testing.T) {
 			refs := req.GetDeployment().GetKubernetes().GetSecretReferences()
 			delete(refs, "SWH_AUTH_TOKEN")
 			for _, key := range tc.keys {
-				refs[key] = &builderv0.KubernetesSecretKeyReference{Name: "gateway-secret", Key: key}
+				refs[key] = &builderv1.KubernetesSecretKeyReference{Name: "gateway-secret", Key: key}
 			}
 			resp, err := builder.Deploy(ctx, req)
 			require.NoError(t, err)
 			if !tc.success {
-				require.Equal(t, builderv0.DeploymentStatus_ERROR, resp.GetState().GetState())
+				require.Equal(t, builderv1.DeploymentStatus_ERROR, resp.GetState().GetState())
 				return
 			}
-			require.Equal(t, builderv0.DeploymentStatus_SUCCESS, resp.GetState().GetState(), resp.GetState().GetMessage())
+			require.Equal(t, builderv1.DeploymentStatus_SUCCESS, resp.GetState().GetState(), resp.GetState().GetMessage())
 			body := renderedDeployment(t, dest)
 			require.Equal(t, 1, strings.Count(body, "name: SWH_AUTH_TOKEN"))
 			require.Contains(t, body, "name: gateway-secret")
