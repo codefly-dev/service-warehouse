@@ -29,9 +29,9 @@ import (
 	"time"
 
 	"github.com/codefly-dev/core/callertoken"
-	basev0 "github.com/codefly-dev/core/generated/go/codefly/base/v0"
-	builderv0 "github.com/codefly-dev/core/generated/go/codefly/services/builder/v0"
-	runtimev0 "github.com/codefly-dev/core/generated/go/codefly/services/runtime/v0"
+	basev1 "github.com/codefly-dev/core/generated/go/codefly/base/v1"
+	builderv1 "github.com/codefly-dev/core/generated/go/codefly/services/builder/v1"
+	runtimev1 "github.com/codefly-dev/core/generated/go/codefly/services/runtime/v1"
 	"github.com/codefly-dev/core/network"
 	"github.com/codefly-dev/core/resources"
 	"github.com/codefly-dev/core/shared"
@@ -58,32 +58,32 @@ func TestRuntimeEndToEnd(t *testing.T) {
 	destroyed := false
 	defer func() {
 		if !destroyed {
-			_, _ = rt.Destroy(context.Background(), &runtimev0.DestroyRequest{})
+			_, _ = rt.Destroy(context.Background(), &runtimev1.DestroyRequest{})
 		}
 	}()
 
-	init, err := rt.Init(ctx, &runtimev0.InitRequest{
+	init, err := rt.Init(ctx, &runtimev1.InitRequest{
 		RuntimeContext:          runtimeContext,
 		ProposedNetworkMappings: networkMappings,
 	})
 	require.NoError(t, err)
 	// Init reports a lifecycle failure in its status, not as a returned error:
 	// the contract hands the CLI a diagnostic rather than a transport fault.
-	require.Equal(t, runtimev0.InitStatus_READY, init.GetStatus().GetState(), init.GetStatus().GetMessage())
+	require.Equal(t, runtimev1.InitStatus_READY, init.GetStatus().GetState(), init.GetStatus().GetMessage())
 
 	// This is the conformance lifecycle: Create → Load → Init → Test, no Start
 	// and no backend override. It must exercise the generated service defaults.
 	require.Equal(t, "mem", rt.Settings.Backend)
-	tested, err := rt.Test(ctx, &runtimev0.TestRequest{})
+	tested, err := rt.Test(ctx, &runtimev1.TestRequest{})
 	require.NoError(t, err)
-	require.Equal(t, runtimev0.TestStatus_SUCCESS, tested.GetStatus().GetState(), tested.GetStatus().GetMessage())
+	require.Equal(t, runtimev1.TestStatus_SUCCESS, tested.GetStatus().GetState(), tested.GetStatus().GetMessage())
 	require.EqualValues(t, 1, tested.GetTestsPassed())
-	require.Equal(t, runtimev0.TestRunResult_PASSED, tested.GetResult().GetState())
+	require.Equal(t, runtimev1.TestRunResult_PASSED, tested.GetResult().GetState())
 	require.EqualValues(t, 1, tested.GetCounts().GetPassed())
 
-	start, err := rt.Start(ctx, &runtimev0.StartRequest{})
+	start, err := rt.Start(ctx, &runtimev1.StartRequest{})
 	require.NoError(t, err)
-	require.Equal(t, runtimev0.StartStatus_STARTED, start.GetStatus().GetState(), start.GetStatus().GetMessage())
+	require.Equal(t, runtimev1.StartStatus_STARTED, start.GetStatus().GetState(), start.GetStatus().GetMessage())
 
 	// A consumer running in its own container reaches the gateway through
 	// host.docker.internal, which resolves to the bridge gateway on Linux — a
@@ -131,7 +131,7 @@ func TestRuntimeEndToEnd(t *testing.T) {
 	require.NotNil(t, capabilities)
 
 	// Teardown owns exactly what it started.
-	_, err = rt.Destroy(context.Background(), &runtimev0.DestroyRequest{})
+	_, err = rt.Destroy(context.Background(), &runtimev1.DestroyRequest{})
 	require.NoError(t, err)
 	destroyed = true
 	require.Error(t, exec.Command("docker", "inspect", gatewayID).Run(), "container %s survived teardown", gatewayID)
@@ -139,7 +139,7 @@ func TestRuntimeEndToEnd(t *testing.T) {
 
 // requireTokenIsSecret asserts the gateway credential is carried as a
 // secret-marked configuration value, so nothing downstream logs or renders it.
-func requireTokenIsSecret(t *testing.T, conf *basev0.Configuration, token string) {
+func requireTokenIsSecret(t *testing.T, conf *basev1.Configuration, token string) {
 	t.Helper()
 	for _, info := range conf.GetInfos() {
 		for _, value := range info.GetConfigurationValues() {
@@ -184,7 +184,7 @@ func requireUnauthenticatedPeerIsRefused(t *testing.T, endpoint string) {
 //
 // The native runtime context puts the test process on the host, so both the
 // Runtime's readiness probe and the test reach the gateway at localhost:<hostPort>.
-func loadedRuntime(t *testing.T, ctx context.Context) (*Runtime, []*basev0.NetworkMapping, *basev0.RuntimeContext) {
+func loadedRuntime(t *testing.T, ctx context.Context) (*Runtime, []*basev1.NetworkMapping, *basev1.RuntimeContext) {
 	t.Helper()
 
 	// Keep all persistent test data outside the developer's real Codefly home.
@@ -197,7 +197,7 @@ func loadedRuntime(t *testing.T, ctx context.Context) (*Runtime, []*basev0.Netwo
 	service := resources.Service{Name: serviceName, Version: "test-me"}
 	require.NoError(t, service.SaveAtDir(ctx, path.Join(tmpDir, "mod", service.Name)))
 
-	identity := &basev0.ServiceIdentity{
+	identity := &basev1.ServiceIdentity{
 		Name:                service.Name,
 		Version:             service.Version,
 		Module:              "mod",
@@ -207,13 +207,13 @@ func loadedRuntime(t *testing.T, ctx context.Context) (*Runtime, []*basev0.Netwo
 	}
 
 	builder := NewBuilder()
-	_, err = builder.Load(ctx, &builderv0.LoadRequest{
+	_, err = builder.Load(ctx, &builderv1.LoadRequest{
 		DisableCatch: true,
 		Identity:     identity,
-		CreationMode: &builderv0.CreationMode{Communicate: false},
+		CreationMode: &builderv1.CreationMode{Communicate: false},
 	})
 	require.NoError(t, err)
-	_, err = builder.Create(ctx, &builderv0.CreateRequest{})
+	_, err = builder.Create(ctx, &builderv1.CreateRequest{})
 	require.NoError(t, err)
 
 	rt := NewRuntime()
@@ -222,7 +222,7 @@ func loadedRuntime(t *testing.T, ctx context.Context) (*Runtime, []*basev0.Netwo
 	networkManager.WithTemporaryPorts()
 	env := resources.LocalEnvironment()
 
-	_, err = rt.Load(ctx, &runtimev0.LoadRequest{
+	_, err = rt.Load(ctx, &runtimev1.LoadRequest{
 		Identity:     identity,
 		Environment:  shared.Must(env.Proto()),
 		DisableCatch: true,
@@ -264,21 +264,21 @@ func TestRuntimeEndToEndRejectsDeadGateway(t *testing.T) {
 	}
 	ctx := context.Background()
 	rt, mappings, runtimeContext := loadedRuntime(t, ctx)
-	t.Cleanup(func() { _, _ = rt.Destroy(context.Background(), &runtimev0.DestroyRequest{}) })
-	init, err := rt.Init(ctx, &runtimev0.InitRequest{
+	t.Cleanup(func() { _, _ = rt.Destroy(context.Background(), &runtimev1.DestroyRequest{}) })
+	init, err := rt.Init(ctx, &runtimev1.InitRequest{
 		RuntimeContext: runtimeContext, ProposedNetworkMappings: mappings,
 	})
 	require.NoError(t, err)
-	require.Equal(t, runtimev0.InitStatus_READY, init.GetStatus().GetState(), init.GetStatus().GetMessage())
+	require.Equal(t, runtimev1.InitStatus_READY, init.GetStatus().GetState(), init.GetStatus().GetMessage())
 	id, err := rt.gatewayEnv.ContainerID()
 	require.NoError(t, err)
 	require.NoError(t, exec.Command("docker", "stop", id).Run())
 	probe, cancel := context.WithTimeout(ctx, 3*time.Second)
 	defer cancel()
-	result, err := rt.Test(probe, &runtimev0.TestRequest{})
+	result, err := rt.Test(probe, &runtimev1.TestRequest{})
 	require.NoError(t, err)
-	require.Equal(t, runtimev0.TestStatus_ERROR, result.GetStatus().GetState())
-	require.Equal(t, runtimev0.TestRunResult_FAILED, result.GetResult().GetState())
+	require.Equal(t, runtimev1.TestStatus_ERROR, result.GetStatus().GetState())
+	require.Equal(t, runtimev1.TestRunResult_FAILED, result.GetResult().GetState())
 	require.EqualValues(t, 1, result.GetCounts().GetFailed())
 	require.Contains(t, result.GetResult().GetMessage(), "not ready")
 	require.Contains(t, result.GetStatus().GetMessage(), "not ready")

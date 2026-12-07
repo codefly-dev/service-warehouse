@@ -143,8 +143,8 @@ output for `--- PASS`, never `ok` alone.
 `codefly agent ci` is the full agent conformance gate. Its workflow
 (`agent-ci.yml`) runs on pull requests and can also be dispatched manually.
 Run `codefly agent ci` from the repo root with CLI
-0.1.185, also pinned in `agent-ci.yml`. The manifest
-pins source packager `codefly.dev/go:0.0.69`, whose image recipes use immutable
+0.1.267, also pinned in `agent-ci.yml`. The manifest
+pins source packager `codefly.dev/go:0.0.80`, whose image recipes use immutable
 digests. The gateway build pins the Go image by tag and image-index digest and keeps
 that image's `GOTOOLCHAIN=local`, so `go.mod` is the floor and the image must
 match it; move the two together, never pin a toolchain backwards. A fresh service

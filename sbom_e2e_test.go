@@ -22,7 +22,7 @@ import (
 	"testing"
 
 	"github.com/codefly-dev/core/agents/services/sbom"
-	builderv0 "github.com/codefly-dev/core/generated/go/codefly/services/builder/v0"
+	builderv1 "github.com/codefly-dev/core/generated/go/codefly/services/builder/v1"
 	"github.com/stretchr/testify/require"
 )
 
@@ -49,9 +49,9 @@ func TestImageSBOMInventoriesTheGatewayImage(t *testing.T) {
 	require.Equal(t, id, subjects[0].GetDigest())
 	require.NoError(t, sbom.RequirePinned(subjects[0]))
 
-	resp, err := builder.SBOM(context.Background(), &builderv0.SBOMRequest{Scope: builderv0.SBOMScope_SBOM_SCOPE_IMAGE})
+	resp, err := builder.SBOM(context.Background(), &builderv1.SBOMRequest{Scope: builderv1.SBOMScope_SBOM_SCOPE_IMAGE})
 	require.NoError(t, err)
-	require.Equal(t, builderv0.SBOMStatus_COMPLETE, resp.GetState().GetState(), resp.GetState().GetMessage())
+	require.Equal(t, builderv1.SBOMStatus_COMPLETE, resp.GetState().GetState(), resp.GetState().GetMessage())
 	require.NoError(t, sbom.ValidateCoverage(testService, subjects, resp))
 
 	require.Len(t, resp.GetImages(), 1)

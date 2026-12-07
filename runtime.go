@@ -12,8 +12,8 @@ import (
 	healthv1 "google.golang.org/grpc/health/grpc_health_v1"
 	"google.golang.org/grpc/status"
 
-	basev0 "github.com/codefly-dev/core/generated/go/codefly/base/v0"
-	runtimev0 "github.com/codefly-dev/core/generated/go/codefly/services/runtime/v0"
+	basev1 "github.com/codefly-dev/core/generated/go/codefly/base/v1"
+	runtimev1 "github.com/codefly-dev/core/generated/go/codefly/services/runtime/v1"
 
 	"github.com/codefly-dev/core/agents/services"
 	"github.com/codefly-dev/core/callertoken"
@@ -70,12 +70,12 @@ func NewRuntime() *Runtime {
 	}
 }
 
-func (s *Runtime) Load(ctx context.Context, req *runtimev0.LoadRequest) (*runtimev0.LoadResponse, error) {
+func (s *Runtime) Load(ctx context.Context, req *runtimev1.LoadRequest) (*runtimev1.LoadResponse, error) {
 	defer s.Wool.Catch()
 	return s.Runtime.LoadService(ctx, req, services.RuntimeLoad{
 		Settings:     s.Settings,
 		Requirements: requirements,
-		ResolveEndpoints: func(ctx context.Context, endpoints []*basev0.Endpoint) error {
+		ResolveEndpoints: func(ctx context.Context, endpoints []*basev1.Endpoint) error {
 			endpoint, err := resolveServingGRPCEndpoint(ctx, endpoints)
 			if err != nil {
 				return s.Wool.Wrapf(err, "cannot find grpc endpoint")
@@ -86,7 +86,7 @@ func (s *Runtime) Load(ctx context.Context, req *runtimev0.LoadRequest) (*runtim
 	})
 }
 
-func (s *Runtime) Init(ctx context.Context, req *runtimev0.InitRequest) (*runtimev0.InitResponse, error) {
+func (s *Runtime) Init(ctx context.Context, req *runtimev1.InitRequest) (*runtimev1.InitResponse, error) {
 	defer s.Wool.Catch()
 	ctx = s.Wool.Inject(ctx)
 
@@ -226,7 +226,7 @@ func (s *Runtime) rollbackInit(ctx context.Context) {
 	}
 }
 
-func (s *Runtime) Start(ctx context.Context, req *runtimev0.StartRequest) (*runtimev0.StartResponse, error) {
+func (s *Runtime) Start(ctx context.Context, req *runtimev1.StartRequest) (*runtimev1.StartResponse, error) {
 	defer s.Wool.Catch()
 	ctx = s.Wool.Inject(ctx)
 	if err := s.WaitForReady(ctx); err != nil {
@@ -322,12 +322,12 @@ func probeGateway(ctx context.Context, health healthv1.HealthClient, warehouse w
 	return "", nil
 }
 
-func (s *Runtime) Stop(ctx context.Context, req *runtimev0.StopRequest) (*runtimev0.StopResponse, error) {
+func (s *Runtime) Stop(ctx context.Context, req *runtimev1.StopRequest) (*runtimev1.StopResponse, error) {
 	defer s.Wool.Catch()
 	return s.Runtime.StopResponse()
 }
 
-func (s *Runtime) Destroy(ctx context.Context, req *runtimev0.DestroyRequest) (*runtimev0.DestroyResponse, error) {
+func (s *Runtime) Destroy(ctx context.Context, req *runtimev1.DestroyRequest) (*runtimev1.DestroyResponse, error) {
 	defer s.Wool.Catch()
 	ctx = s.Wool.Inject(ctx)
 	if err := s.teardown(ctx); err != nil {
@@ -336,26 +336,26 @@ func (s *Runtime) Destroy(ctx context.Context, req *runtimev0.DestroyRequest) (*
 	return s.Runtime.DestroyResponse()
 }
 
-func (s *Runtime) Test(ctx context.Context, req *runtimev0.TestRequest) (*runtimev0.TestResponse, error) {
+func (s *Runtime) Test(ctx context.Context, req *runtimev1.TestRequest) (*runtimev1.TestResponse, error) {
 	defer s.Wool.Catch()
 	// Conformance calls Init then Test without Start. Creating a container is
 	// not proof that it stayed alive or accepts the credential we handed out.
 	readinessErr := s.WaitForReady(s.Wool.Inject(ctx))
 	passed, failed := int32(1), int32(0)
-	state := runtimev0.TestRunResult_PASSED
+	state := runtimev1.TestRunResult_PASSED
 	var failures []string
 	if readinessErr != nil {
 		passed, failed = 0, 1
-		state = runtimev0.TestRunResult_FAILED
+		state = runtimev1.TestRunResult_FAILED
 		failures = []string{readinessErr.Error()}
 	}
 	response, err := s.Runtime.TestResponseWithResults(1, passed, failed, 0, 0, failures, readinessErr)
 	if err != nil {
 		return nil, err
 	}
-	// CLI 0.1.185 judges the run-level verdict; legacy status/counters alone
+	// The CLI judges the run-level verdict; legacy status/counters alone
 	// decode as UNKNOWN. Keep both representations consistent for older hosts.
-	response.Result = &runtimev0.TestRunResult{State: state, Message: response.GetStatus().GetMessage()}
-	response.Counts = &runtimev0.TestCounts{Total: 1, Passed: passed, Failed: failed}
+	response.Result = &runtimev1.TestRunResult{State: state, Message: response.GetStatus().GetMessage()}
+	response.Counts = &runtimev1.TestCounts{Total: 1, Passed: passed, Failed: failed}
 	return response, nil
 }
