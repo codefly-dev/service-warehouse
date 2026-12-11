@@ -5,7 +5,7 @@ go 1.27.4
 require (
 	cloud.google.com/go/bigquery v1.86.4
 	github.com/apache/arrow-go/v18 v18.9.0
-	github.com/codefly-dev/core v0.20.5
+	github.com/codefly-dev/core v0.20.7
 	github.com/stretchr/testify v1.12.1
 	google.golang.org/api v0.317.0
 	google.golang.org/grpc v1.85.0
