@@ -17,7 +17,7 @@ jobs:
     # Pinned to an immutable core commit SHA, not @main (see release.yml): core's
     # v0.20.5, the release go.mod requires. Bump the two together, which
     # TestCorePinsAreOneImmutableCommitMatchingGoMod holds.
-    uses: codefly-dev/core/.github/workflows/agent-ci.yml@399f4687529a0a2fcd49e6fc328212db56c192c8 # v0.20.5
+    uses: codefly-dev/core/.github/workflows/agent-ci.yml@7b904c2e4940e90676445219e3698761c23fec43 # v0.20.7
     with:
       # The CLI release the gate runs with. agent.codefly.yaml selects the
       # source-packager version (0.0.80); go.mod selects Go 1.27.4.
