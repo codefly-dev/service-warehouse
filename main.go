@@ -48,6 +48,9 @@ const configurationGroup = "warehouse"
 // runtime configuration (an environment's values) takes precedence. Credentials
 // are never settings: they arrive as runtime configuration, never here.
 type Settings struct {
+	// IngressPolicyOwner selects who applies ingress isolation. The agent
+	// owns it unless a restricted deployment delegates it to the cell.
+	IngressPolicyOwner string `yaml:"ingress-policy-owner,omitempty"`
 	// Backend selects the warehouse. Create defaults new services to mem, the
 	// catalog-only backend. An explicitly empty setting uses the gateway's
 	// default, currently the unsupported DuckDB skeleton.

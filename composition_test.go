@@ -696,3 +696,40 @@ func TestDeployResolvesOwnPromotedWarehouseToken(t *testing.T) {
 		})
 	}
 }
+
+func TestDeployCellPolicyRequiresRestrictedScopedCredentials(t *testing.T) {
+	for _, tc := range []struct {
+		owner   string
+		profile builderv1.KubernetesOutputProfile
+		scoped  bool
+		ok      bool
+	}{
+		{"cell", restricted, true, true},
+		{"cell", restricted, false, false},
+		{"cell", ephemeral, true, false},
+		{"typo", restricted, true, false},
+	} {
+		ctx := context.Background()
+		builder := newDeployBuilder(t, ctx)
+		require.NoError(t, yaml.Unmarshal([]byte("ingress-policy-owner: "+tc.owner), builder.Settings))
+		dest := t.TempDir()
+		req := deployRequest(dest, nil, tc.profile)
+		if tc.scoped {
+			refs := req.GetDeployment().GetKubernetes().SecretReferences
+			refs["CODEFLY__SERVICE_SECRET_CONFIGURATION__MODULE__WAREHOUSE__WAREHOUSE__SWH_AUTH_TOKEN"] = refs["SWH_AUTH_TOKEN"]
+			delete(refs, "SWH_AUTH_TOKEN")
+		}
+		resp, err := builder.Deploy(ctx, req)
+		require.NoError(t, err)
+		if !tc.ok {
+			require.Equal(t, builderv1.DeploymentStatus_ERROR, resp.GetState().GetState())
+			require.Contains(t, resp.GetState().GetMessage(), "ingress-policy-owner")
+			continue
+		}
+		require.Equal(t, builderv1.DeploymentStatus_SUCCESS, resp.GetState().GetState(), resp.GetState().GetMessage())
+		base, err := os.ReadFile(filepath.Join(dest, "base", "kustomization.yaml"))
+		require.NoError(t, err)
+		require.NotContains(t, string(base), "networkpolicy.yaml")
+		require.Contains(t, renderedDeployment(t, dest), "secretKeyRef:")
+	}
+}

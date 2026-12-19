@@ -202,11 +202,18 @@ copy secret references between services: the environment owns both bindings.
 An absent secret prevents pod startup; an absent or wrong consumer token is
 rejected before any SQL reaches the backend.
 
-The NetworkPolicy allows TCP ingress to the gateway port from pods in its own
+By default, the NetworkPolicy allows TCP ingress to the gateway port from pods in its own
 namespace only. Enforcement requires a CNI that implements NetworkPolicy. This
 is a namespace boundary, not a declared-consumer allowlist; same-namespace pods
 still need the token. Cross-namespace consumers require an explicit policy
 overlay. No service mesh or mTLS is installed by this agent.
+
+For a cell that owns all network policies, set `spec.ingress-policy-owner: cell`
+in the service declaration only after arranging cell-owned ingress isolation.
+This requires restricted portable output and the gateway’s service-scoped
+token reference. The workload then delivers no NetworkPolicy. The cell must
+install its deny baseline and admit only approved clients before delivery.
+Standalone deployments use the default `agent` owner.
 
 The key `SWH_ALLOW_ANONYMOUS` is reserved in deployments: any caller-supplied
 occurrence is refused, including secret references, templated/secret/plain

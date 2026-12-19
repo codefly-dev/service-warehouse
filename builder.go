@@ -28,6 +28,7 @@ type Builder struct {
 // beyond the resolved configuration. An empty value renders no variable at all,
 // leaving the choice to the gateway.
 type deploymentTemplateParameters struct {
+	CellIngress      bool
 	AuthTokenCarrier string
 	Backend          string
 	Database         string
@@ -212,6 +213,17 @@ func (s *Builder) Deploy(ctx context.Context, req *builderv1.DeploymentRequest) 
 	}
 	if ref.GetName() == "" || ref.GetKey() == "" {
 		return s.Builder.DeployError(fmt.Errorf("deployment requires an SWH_AUTH_TOKEN Kubernetes secret reference; bind the same secret key to consumers' warehouse.token configuration"))
+	}
+	switch s.IngressPolicyOwner {
+	case "", "agent":
+		// Standalone deployments keep the agent's same-namespace policy.
+	case "cell":
+		if raw || req.GetDeployment().GetKubernetes().GetProfile() != builderv1.KubernetesOutputProfile_KUBERNETES_OUTPUT_PROFILE_RESTRICTED_PORTABLE_V1 {
+			return s.Builder.DeployError(fmt.Errorf("ingress-policy-owner cell requires restricted output with a service-scoped token reference"))
+		}
+		parameters.CellIngress = true
+	default:
+		return s.Builder.DeployError(fmt.Errorf("ingress-policy-owner must be agent or cell"))
 	}
 	return s.Builder.DeployKustomize(ctx, req, services.KustomizeDeployment{
 		EnvironmentVariables: s.EnvironmentVariables,

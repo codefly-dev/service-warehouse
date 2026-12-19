@@ -35,7 +35,9 @@ Deployments require an environment-managed `SWH_AUTH_TOKEN` secret reference;
 consumers bind the same key to `warehouse.token`. Reject caller-supplied
 `SWH_ALLOW_ANONYMOUS` keys from every configuration source, even false/empty
 values; only the template may supply its single literal false. The templates render a
-same-namespace ingress NetworkPolicy. Anonymous access is only an explicit local
+same-namespace ingress NetworkPolicy by default. Only restricted portable output
+with a service-scoped token can delegate ingress to a cell that enforces it
+using `spec.ingress-policy-owner: cell`. Anonymous access is only an explicit local
 gateway opt-in. README owns the secret binding procedure and policy limits.
 
 Three rules follow from that:

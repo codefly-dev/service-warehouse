@@ -12,6 +12,10 @@ Both Start and Test wait for health and authenticated Capabilities.
 
 Deployment requires an environment-managed Kubernetes secret reference for
 SWH_AUTH_TOKEN. Bind the same secret key to each consumer's warehouse.token
-configuration. The agent renders a same-namespace ingress NetworkPolicy and a
+configuration. By default, the agent renders a same-namespace ingress NetworkPolicy and a
 dedicated ServiceAccount; a policy-capable CNI is required. See the repository
 README for both secret bindings and workload-identity setup.
+
+Only set `spec.ingress-policy-owner: cell` for restricted deployments with a
+service-scoped token and an independently enforced cell policy. The agent
+then leaves ingress isolation to the cell.
