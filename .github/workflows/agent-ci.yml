@@ -20,5 +20,5 @@ jobs:
     uses: codefly-dev/core/.github/workflows/agent-ci.yml@399f4687529a0a2fcd49e6fc328212db56c192c8 # v0.20.5
     with:
       # The CLI release the gate runs with. agent.codefly.yaml selects the
-      # source-packager version (0.0.80); go.mod selects Go 1.27.4.
+      # source-packager version (0.0.81); go.mod selects Go 1.27.5.
       codefly-cli-version: "0.1.267"

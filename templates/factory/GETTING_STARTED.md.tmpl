@@ -7,6 +7,10 @@ checks that the gateway is serving and accepts that token.
 
 Deployment requires an environment-managed Kubernetes secret reference for
 `SWH_AUTH_TOKEN`. Bind the same secret key to every consumer's `warehouse.token`
-configuration. The rendered NetworkPolicy allows only same-namespace ingress;
+configuration. The default NetworkPolicy allows only same-namespace ingress;
 a policy-capable CNI is required. Anonymous access is only an explicit opt-in
 when running the gateway directly for local development.
+
+Only set `spec.ingress-policy-owner: cell` for restricted deployments with a
+service-scoped token and an independently enforced cell policy. The agent
+then leaves ingress isolation to the cell.

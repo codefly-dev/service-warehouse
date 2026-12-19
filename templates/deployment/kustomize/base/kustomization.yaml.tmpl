@@ -7,4 +7,6 @@ resources:
 {{- end }}
   - deployment.yaml
   - service.yaml
+{{- if not .Deployment.Parameters.CellIngress }}
   - networkpolicy.yaml
+{{- end }}

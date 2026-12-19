@@ -35,7 +35,9 @@ Deployments require an environment-managed `SWH_AUTH_TOKEN` secret reference;
 consumers bind the same key to `warehouse.token`. Reject caller-supplied
 `SWH_ALLOW_ANONYMOUS` keys from every configuration source, even false/empty
 values; only the template may supply its single literal false. The templates render a
-same-namespace ingress NetworkPolicy. Anonymous access is only an explicit local
+same-namespace ingress NetworkPolicy by default. Only restricted portable output
+with a service-scoped token can delegate ingress to a cell that enforces it
+using `spec.ingress-policy-owner: cell`. Anonymous access is only an explicit local
 gateway opt-in. README owns the secret binding procedure and policy limits.
 
 Three rules follow from that:
@@ -144,7 +146,7 @@ output for `--- PASS`, never `ok` alone.
 (`agent-ci.yml`) runs on pull requests and can also be dispatched manually.
 Run `codefly agent ci` from the repo root with CLI
 0.1.267, also pinned in `agent-ci.yml`. The manifest
-pins source packager `codefly.dev/go:0.0.80`, whose image recipes use immutable
+pins source packager `codefly.dev/go:0.0.81`, whose image recipes use immutable
 digests. The gateway build pins the Go image by tag and image-index digest and keeps
 that image's `GOTOOLCHAIN=local`, so `go.mod` is the floor and the image must
 match it; move the two together, never pin a toolchain backwards. A fresh service
