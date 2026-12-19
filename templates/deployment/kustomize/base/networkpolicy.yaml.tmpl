@@ -1,3 +1,4 @@
+{{- if not .Deployment.Parameters.CellIngress }}
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -15,3 +16,4 @@ spec:
       ports:
         - protocol: TCP
           port: {{ .Deployment.Parameters.ContainerPort }}
+{{- end }}
