@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/codefly-dev/core/agents/contract"
 	"github.com/codefly-dev/core/agents/services"
 	agenttesting "github.com/codefly-dev/core/agents/testing"
 	basev1 "github.com/codefly-dev/core/generated/go/codefly/base/v1"
@@ -177,6 +178,20 @@ func TestAgentInformationDocumentsTheConfigurationGroup(t *testing.T) {
 	}
 	require.Equal(t, []string{"connection", "endpoint", "token"}, fields)
 	require.Contains(t, info.GetReadMe(), "warehouse")
+}
+
+// The host refuses to deploy through an agent that does not advertise that it
+// judges the request's composition provenance (first Blue render, 2026-12-22).
+// The advertisement adds to core's own capabilities and must not replace them.
+func TestAgentAdvertisesDeploymentCompositionProvenance(t *testing.T) {
+	info, err := NewService().GetAgentInformation(context.Background(), &agentv1.AgentInformationRequest{})
+	require.NoError(t, err)
+	advertised := info.GetContract().GetCapabilities()
+	require.Contains(t, advertised, contract.DeploymentCompositionProvenance)
+	for _, capability := range contract.Current().GetCapabilities() {
+		require.Contains(t, advertised, capability)
+	}
+	require.NoError(t, contract.Check(info.GetContract(), contract.DeploymentCompositionProvenance))
 }
 
 func TestSettings_YAMLRoundTrip(t *testing.T) {
