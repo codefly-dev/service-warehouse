@@ -22,6 +22,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	"github.com/codefly-dev/core/agents"
+	"github.com/codefly-dev/core/agents/contract"
 	"github.com/codefly-dev/core/agents/services"
 	"github.com/codefly-dev/core/builders"
 	basev1 "github.com/codefly-dev/core/generated/go/codefly/base/v1"
@@ -116,7 +117,7 @@ func (s *Service) GetAgentInformation(ctx context.Context, _ *agentv1.AgentInfor
 	// serving the scope: core's docs/sbom.md holds it back until every consumer
 	// that evaluates it runs a core whose phase bound accepts it.
 	// TestImageSBOMIsServedButNotAdvertised pins both halves.
-	return services.Advertisement{
+	advertisement := services.Advertisement{
 		Backends: runnersbase.BackendSupport{Docker: true},
 		ReadMe:   readme,
 		Config: []*agentv1.ConfigurationValueDetail{
@@ -129,7 +130,17 @@ func (s *Service) GetAgentInformation(ctx context.Context, _ *agentv1.AgentInfor
 				},
 			},
 		},
-	}.Build(), nil
+	}.Build()
+
+	// The shared server fills the contract in only when a handler leaves it
+	// absent. Declare it explicitly and carry core's own promises forward.
+	advertisement.Contract = contract.Current()
+	// Deploy ends in core's DeployKustomize, which judges dependency edges with
+	// the request's composition provenance on this core. The host requires the
+	// live advertisement, not the linked core version, and refuses a deployment
+	// from an agent that does not make it.
+	advertisement.Contract.Capabilities = append(advertisement.Contract.Capabilities, contract.DeploymentCompositionProvenance)
+	return advertisement, nil
 }
 
 // resolveServingGRPCEndpoint selects the single gRPC endpoint the agent binds
